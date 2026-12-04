@@ -2,7 +2,13 @@ name: Momentum full-market background scan
 on:
   workflow_dispatch:
   schedule:
-    - cron: '17 7,22 * * 1-5'
+    # TW 14:30 Taipei; US 17:00 New York (14:00 on early-close days).
+    # The gate selects one DST/early-close slot and skips holidays.
+    - cron: '30 6 * * 1-5'
+    - cron: '0 18 * * 1-5'
+    - cron: '0 19 * * 1-5'
+    - cron: '0 21 * * 1-5'
+    - cron: '0 22 * * 1-5'
   push:
     branches: [main]
     paths:
@@ -25,7 +31,15 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
+      - name: Verify Volume Breakout background pipeline
+        run: node --test momentum-cloud/cloud/volume-*.test.mjs
+      - name: Check exchange close plus one hour
+        id: schedule
+        env:
+          SCAN_CRON: ${{ github.event.schedule }}
+        run: node momentum-cloud/cloud/volume-schedule.mjs
       - name: Prepare dedicated generated-data branch
+        if: steps.schedule.outputs.run == 'true'
         env:
           SCAN_DATA_DIR: ${{ runner.temp }}/momentum-scan-data
         run: |
@@ -40,9 +54,11 @@ jobs:
             git -C "$SCAN_DATA_DIR" switch --orphan momentum-scan-data
             printf 'public-market-data-only\n' > "$SCAN_DATA_DIR/.momentum-generated"
           fi
-      - name: Verify Volume Breakout background pipeline
-        run: node --test momentum-cloud/cloud/volume-*.test.mjs
       - name: Scan all US and Taiwan stocks and publish progress
+        if: steps.schedule.outputs.run == 'true'
         env:
           SCAN_DATA_DIR: ${{ runner.temp }}/momentum-scan-data
+          SCAN_MARKET: ${{ steps.schedule.outputs.market }}
+          SCAN_SESSION_DATE: ${{ steps.schedule.outputs.session_date }}
+          SCAN_SCHEDULED_FOR: ${{ steps.schedule.outputs.scheduled_for }}
         run: node momentum-cloud/cloud/volume-runner.mjs

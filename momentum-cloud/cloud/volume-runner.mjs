@@ -8,6 +8,7 @@ import {fetchVBAssessment,VB_DATA_VERSION} from '../volume/volume-data.js';
 import {fetchVBScope,vbScopeFor} from '../volume/volume-scope.js';
 import {VB_VERSION,evaluateVolumeBreakout} from '../volume/volume-breakout.js';
 import {dataDiagnosis,summarizeDataQuality,confirmedHistory} from '../volume/data-quality.js';
+import {VOLUME_SCHEDULE,prioritizeScanTargets} from './volume-schedule.mjs';
 const hash=s=>createHash('sha256').update(s).digest('hex');
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const iso=()=>new Date().toISOString();
@@ -67,6 +68,7 @@ export async function scanVolumeQueue(queue,{evaluate=fetchVBAssessment,onCheckp
  await onCheckpoint([...results.values()],'completed',{phase:'completed',total:repair.length,attempted,recovered,deferredLatest:deferred.length});
  return {results:[...results.values()],status:'completed'};
 }
+export function canResumeVolumeRun(previous,current){return previous?.strategyVersion===VB_VERSION&&previous.fingerprint===current.fingerprint&&previous.sourceCommit===current.sourceCommit&&previous.scheduledFor===current.scheduledFor&&previous.startedAt.slice(0,10)===current.startedAt.slice(0,10)&&['paused','running','interrupted'].includes(previous.status);}
 export async function writeVolumeSnapshot(directory,manifest,results){
  const pages=[];const runDir=`volume-runs/${manifest.runId}`;await mkdir(resolve(directory,runDir),{recursive:true});
  for(let i=0;i<results.length;i+=250){
@@ -93,7 +95,7 @@ async function main(){
  let stopping=false;const deadline=Date.now()+160*60000;process.on('SIGTERM',()=>{stopping=true;});process.on('SIGINT',()=>{stopping=true;});
  const runId=`${process.env.GITHUB_RUN_ID||Date.now()}-${process.env.GITHUB_RUN_ATTEMPT||1}`;
  if(!/^\d+-\d+$/.test(runId))throw Error('Invalid run ID');
- const manifest={version:2,strategyVersion:VB_VERSION,runId,status:'loading',startedAt:iso(),total:0,sourceCommit:process.env.GITHUB_SHA||null,runUrl:`https://github.com/foxicall/martin-luk-app/actions/runs/${process.env.GITHUB_RUN_ID||''}`,schedule:'週一至五 UTC 07:17、22:17（台北 15:17、翌日 06:17）；排程可能延後',directories:[]};
+ const manifest={version:2,strategyVersion:VB_VERSION,runId,status:'loading',startedAt:iso(),total:0,sourceCommit:process.env.GITHUB_SHA||null,runUrl:`https://github.com/foxicall/martin-luk-app/actions/runs/${process.env.GITHUB_RUN_ID||''}`,schedule:VOLUME_SCHEDULE,scheduledMarket:process.env.SCAN_MARKET||'ALL',scheduledSessionDate:process.env.SCAN_SESSION_DATE||null,scheduledFor:process.env.SCAN_SCHEDULED_FOR||null,directories:[]};
  const publish=async()=>{
   git(directory,['add','.momentum-generated','volume-latest.json','volume-runs']);
   try{await readFile(resolve(directory,'volume-universe.json'));git(directory,['add','volume-universe.json']);}catch{}
@@ -111,10 +113,10 @@ async function main(){
   const universe=reconcileUniverse(directories,known);if(!universe.rows.length)throw Error('All market directories unavailable');
   await writeFile(resolve(directory,'volume-universe.json'),JSON.stringify(universe));
   Object.assign(manifest,{total:universe.rows.length,universeComplete:universe.complete,notice:universe.notice,directories:directories.map(({rows,...d})=>d),fingerprint:hash(JSON.stringify(universe.rows.map(r=>r.symbol))),status:'running'});
-  if(previous?.strategyVersion===VB_VERSION&&previous.fingerprint===manifest.fingerprint&&previous.sourceCommit===manifest.sourceCommit&&previous.startedAt.slice(0,10)===manifest.startedAt.slice(0,10)&&['paused','running','interrupted'].includes(previous.status))results=oldRows.filter(r=>!r.error);
+  if(canResumeVolumeRun(previous,manifest))results=oldRows.filter(r=>!r.error);
   const scope=await fetchVBScope().catch(()=>null);
   await writeVolumeSnapshot(directory,manifest,results);await publish();
-  const outcome=await scanVolumeQueue(universe.rows,{seed:results,scope,stop:()=>stopping||Date.now()>deadline,onCheckpoint:async(rows,status,recovery)=>{results=rows;manifest.status=status;manifest.recovery=recovery;const m=await writeVolumeSnapshot(directory,manifest,results);await publish();console.log(JSON.stringify({status,processed:m.processed,total:m.total,valid:m.valid,missing:m.missing,failed:m.failed,recovery,dataQuality:m.dataQuality,updatedAt:m.updatedAt}));}});
+  const outcome=await scanVolumeQueue(prioritizeScanTargets(universe.rows,manifest.scheduledMarket),{seed:results,scope,stop:()=>stopping||Date.now()>deadline,onCheckpoint:async(rows,status,recovery)=>{results=rows;manifest.status=status;manifest.recovery=recovery;const m=await writeVolumeSnapshot(directory,manifest,results);await publish();console.log(JSON.stringify({status,processed:m.processed,total:m.total,valid:m.valid,missing:m.missing,failed:m.failed,recovery,dataQuality:m.dataQuality,updatedAt:m.updatedAt}));}});
   results=outcome.results;manifest.status=outcome.status;manifest.completedAt=outcome.status==='completed'?iso():null;
   await writeVolumeSnapshot(directory,manifest,results);await publish();if(outcome.status!=='completed')process.exitCode=1;
  }catch(e){manifest.status='failed';manifest.error='雲端本輪中斷，已保留成功結果；請查看執行紀錄';try{await writeVolumeSnapshot(directory,manifest,results);await publish();}catch{}throw e;}

@@ -4,7 +4,7 @@ import {mkdtemp,readFile,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {createHash} from 'node:crypto';
-import {scanVolumeQueue,reconcileUniverse,writeVolumeSnapshot} from './volume-runner.mjs';
+import {scanVolumeQueue,reconcileUniverse,writeVolumeSnapshot,canResumeVolumeRun} from './volume-runner.mjs';
 import {VB_VERSION,evaluateVolumeBreakout} from '../volume/volume-breakout.js';
 const quote=(symbol,market)=>evaluateVolumeBreakout([],{symbol,market});
 test('all 7,597 targets execute independent of browser pagination',async()=>{
@@ -48,4 +48,10 @@ test('repair failure retains acquired public data and cancellation preserves a r
  const r=await scanVolumeQueue(queue,{seed,pauseMs:0,evaluate:async()=>{throw Error('outage');}});
  assert.equal(r.results[0].quote.price,100);assert.equal(r.results[0].historyRecovery.repairPass,1);assert.equal(r.results[0].error,undefined);
  const stopped=await scanVolumeQueue(queue,{seed,pauseMs:0,stop:()=>true,evaluate:async()=>{throw Error('not called');}});assert.equal(stopped.status,'interrupted');assert.equal(stopped.results.length,1);
+});
+
+test('resuming a paused scan cannot reuse morning rows in the US close job',()=>{
+ const prior={strategyVersion:VB_VERSION,fingerprint:'same',sourceCommit:'same',scheduledFor:'2026-12-04T06:30:00Z',startedAt:'2026-12-04T06:31:00Z',status:'paused'};
+ assert.equal(canResumeVolumeRun(prior,{...prior,startedAt:'2026-12-04T06:50:00Z'}),true);
+ assert.equal(canResumeVolumeRun(prior,{...prior,scheduledFor:'2026-12-04T22:00:00Z',startedAt:'2026-12-04T22:01:00Z'}),false);
 });
