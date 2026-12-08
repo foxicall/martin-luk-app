@@ -14,7 +14,10 @@ export async function vbYahoo(symbol,{fetcher=(...args)=>fetch(...args),range='6
  // Inspect full bodies, not just HTTP 200. Never splice OHLC or adjustment factors across responses.
  const requests=[['query1.finance.yahoo.com',range],['query2.finance.yahoo.com',range],['query2.finance.yahoo.com','1y']];
  for(const [i,[host,period]] of requests.entries()){
-  if(i===2&&(!bestQuality?.retryable||blocked.has(host)||range==='1y'))break;
+  // A short response can be a truncated provider window, not a newly listed stock.
+  // Confirm it within this bounded request budget; retain short_history.retryable=false
+  // so a genuinely short history does not also enter the runner's batch repair pass.
+  if(i===2&&(!(bestQuality?.retryable||bestQuality?.code==='short_history')||blocked.has(host)||range==='1y'))break;
   try{
    const response=await fetcher(`https://${host}/v8/finance/chart/${encodeURIComponent(symbol)}?interval=1d&range=${period}&includePrePost=false&events=div%2Csplits&includeAdjustedClose=true${force?'&_='+Math.floor(now()):''}`,{headers:{'User-Agent':'Mozilla/5.0',...(force?{'Cache-Control':'no-cache','Pragma':'no-cache'}:{})},signal:AbortSignal.timeout(8000)});
    if(!response.ok){if(response.status===429)blocked.add(host);attempts.push({host,range:period,state:'http_error',status:response.status});continue;}
@@ -25,7 +28,7 @@ export async function vbYahoo(symbol,{fetcher=(...args)=>fetch(...args),range='6
    attempts.push({host,range:period,state:q.complete?'complete':q.code,availableBars:q.availableBars,latestDate:q.latestDate,missingFields:q.missingFields});
    const bestDate=best? vbDate(best.meta.regularMarketTime,market):'';
    if(!best||quoteDate>bestDate||quoteDate===bestDate&&(q.complete&&!bestQuality.complete||q.complete===bestQuality.complete&&q.validBars>bestQuality.validBars)){best={...data,_vbFetchedAt:received};bestQuality=q;}
-   if(q.complete&&quoteDate===latestQuoteDate||!q.retryable&&i===0)break;
+   if(q.complete&&quoteDate===latestQuoteDate||!q.retryable&&q.code!=='short_history'&&i===0)break;
   }catch(e){attempts.push({host,range:period,state:e?.name==='TimeoutError'||e?.name==='AbortError'?'timeout':'invalid_response'});}
  }
  if(!best)throw Error('行情來源暫時無法連線，請稍後重試');
