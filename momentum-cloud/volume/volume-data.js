@@ -37,9 +37,10 @@ export function vbDaily(data,market,now=Date.now()/1000){
  if(!Array.isArray(times)||!q)return {bars,adjusted:false,issues:['來源未提供日線陣列']};
  const arrays=Object.fromEntries(['open','high','low','close','volume'].map(k=>[k,q[k]??q[k[0].toUpperCase()+k.slice(1)]]));
  const quoteTime=data.meta?.regularMarketTime,regular=data.meta?.currentTradingPeriod?.regular;
- const localHour=Number(new Intl.DateTimeFormat('en-GB',{timeZone:market==='TW'?'Asia/Taipei':'America/New_York',hour:'2-digit',hourCycle:'h23'}).format(new Date(now*1000)));
  const session=marketSession(market,now,{regular,calendar:data.marketCalendar}),local=sessionLocal(now,market);
- const currentSessionComplete=session?.phase==='post'&&local.minute>=session.closeMinute+15&&(market!=='US'||localHour>=17);
+ // US publication grace follows the actual session close, including 13:00 early closes.
+ // Taiwan retains its existing 15-minute completion grace.
+ const currentSessionComplete=session?.phase==='post'&&local.minute>=session.closeMinute+(market==='US'?60:15);
  let omitted=0;
  for(let i=0;i<times.length;i++){
   const time=times[i];if(!Number.isFinite(time)){bars.push({time:null});continue;}

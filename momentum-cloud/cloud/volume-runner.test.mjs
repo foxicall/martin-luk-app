@@ -4,7 +4,7 @@ import {mkdtemp,readFile,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {createHash} from 'node:crypto';
-import {scanVolumeQueue,reconcileUniverse,writeVolumeSnapshot,canResumeVolumeRun} from './volume-runner.mjs';
+import {scanVolumeQueue,reconcileUniverse,writeVolumeSnapshot,canResumeVolumeRun,resumeVolumeRows,checkRunnerSchedule} from './volume-runner.mjs';
 import {VB_VERSION,evaluateVolumeBreakout} from '../volume/volume-breakout.js';
 const quote=(symbol,market)=>evaluateVolumeBreakout([],{symbol,market});
 test('all 7,597 targets execute independent of browser pagination',async()=>{
@@ -54,4 +54,18 @@ test('resuming a paused scan cannot reuse morning rows in the US close job',()=>
  const prior={strategyVersion:VB_VERSION,fingerprint:'same',sourceCommit:'same',scheduledFor:'2026-12-04T06:30:00Z',startedAt:'2026-12-04T06:31:00Z',status:'paused'};
  assert.equal(canResumeVolumeRun(prior,{...prior,startedAt:'2026-12-04T06:50:00Z'}),true);
  assert.equal(canResumeVolumeRun(prior,{...prior,scheduledFor:'2026-12-04T22:00:00Z',startedAt:'2026-12-04T22:01:00Z'}),false);
+});
+
+const delayedEnv={GITHUB_EVENT_NAME:'schedule',SCAN_CRON:'0 22 * * 1-5',SCAN_EVENT_CREATED_AT:'2026-12-08T07:19:44Z',SCAN_MARKET:'US',SCAN_SESSION_DATE:'2026-12-07',SCAN_SCHEDULED_FOR:'2026-12-07T22:00:00.000Z'};
+test('runner rechecks the immutable cross-midnight session before any public data write',()=>{
+ assert.equal(checkRunnerSchedule(delayedEnv,{now:Date.parse('2026-12-08T07:19:53Z')/1000}).run,true);
+ assert.throws(()=>checkRunnerSchedule({...delayedEnv,SCAN_SESSION_DATE:'2026-12-08'},{now:Date.parse('2026-12-08T07:19:53Z')/1000}),/differs/);
+ assert.equal(checkRunnerSchedule(delayedEnv,{now:Date.parse('2026-12-09T01:00:00Z')/1000}).run,false);
+});
+
+test('a delayed retry resumes the same scheduled session across UTC midnight, but re-fetches missing rows',()=>{
+ const prior={strategyVersion:VB_VERSION,fingerprint:'same',sourceCommit:'same',scheduledMarket:'US',scheduledSessionDate:'2026-12-07',scheduledFor:'2026-12-07T22:00:00Z',startedAt:'2026-12-07T23:30:00Z',status:'interrupted'},current={...prior,startedAt:'2026-12-08T07:19:53Z'};
+ const valid={symbol:'VALID',market:'US',status:'consolidation'},pending={symbol:'PENDING',market:'US',status:'insufficient_data',dataQuality:{code:'latest_session_pending',retryable:true}};
+ assert.equal(canResumeVolumeRun(prior,current),true);assert.deepEqual(resumeVolumeRows(prior,current,[valid,pending,{...valid,symbol:'FAIL',error:'network'}]),[valid]);
+ assert.equal(canResumeVolumeRun({...prior,scheduledFor:null},{...current,scheduledFor:null}),false);
 });

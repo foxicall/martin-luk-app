@@ -1,0 +1,24 @@
+{
+  "repository": "foxicall/martin-luk-app",
+  "headSha": "19674577ee2fe22f1f467a482c897fe9244d92b5",
+  "runId": 48009672084,
+  "jobId": 147284285938,
+  "eventName": "schedule",
+  "cron": "0 22 * * 1-5",
+  "eventCreatedAt": "2026-12-08T07:19:44Z",
+  "executionTime": "2026-12-08T07:19:53.388Z",
+  "runConclusion": "success",
+  "originalDecision": {
+    "run": false,
+    "market": "US",
+    "sessionDate": "2026-12-08",
+    "reason": "尚未到排程時點或已超過本輪補執行時限"
+  },
+  "scanStepConclusion": "skipped",
+  "expectedSessionDate": "2026-12-07",
+  "expectedScheduledFor": "2026-12-07T22:00:00.000Z",
+  "sourceUrls": [
+    "https://github.com/foxicall/martin-luk-app/actions/runs/48009672084",
+    "https://api.github.com/repos/foxicall/martin-luk-app/actions/runs/48009672084"
+  ]
+}

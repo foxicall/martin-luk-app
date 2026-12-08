@@ -1,0 +1,338 @@
+{
+  "snapshotCommit": "e55d330a7f8a4c204e65c629c069b7908703f014",
+  "manifestSHA256": "dc8fc504f6c32ad35a456ff508b8a526a843689219ea579924a7c31bd88a838c",
+  "manifestGitBlobSHA1": "edbf9be2cd33da65cb3abccb4f2d8bff8e7fdaf5",
+  "snapshotRun": "47967507301-1",
+  "sourceCommit": "19674577ee2fe22f1f467a482c897fe9244d92b5",
+  "startedAt": "2026-12-08T02:02:23.094Z",
+  "completedAt": "2026-12-08T02:24:26.527Z",
+  "scheduledMarket": "ALL",
+  "scheduledFor": null,
+  "checksummedPages": 31,
+  "rows": 7546,
+  "uniqueSymbols": 7546,
+  "markets": {
+    "TW": 1988,
+    "US": 5558
+  },
+  "marketCounts": {
+    "TW": {
+      "valid": 1974,
+      "missing": 14,
+      "failed": 0
+    },
+    "US": {
+      "valid": 1043,
+      "missing": 4515,
+      "failed": 0
+    }
+  },
+  "marketCauses": {
+    "TW": {
+      "complete": 1974,
+      "daily_fields": 7,
+      "short_history": 2,
+      "stale_quote": 5
+    },
+    "US": {
+      "complete": 1043,
+      "daily_fields": 18,
+      "history_gap": 12,
+      "latest_session_pending": 4425,
+      "short_history": 36,
+      "stale_quote": 24
+    }
+  },
+  "latestPending": 4425,
+  "pendingMarkets": {
+    "US": 4425
+  },
+  "pendingLatestDates": {
+    "2026-12-07": 4425
+  },
+  "confirmedThrough": {
+    "2026-12-04": 4425
+  },
+  "missingFieldSets": {
+    "adjclose,close": 4425
+  },
+  "historicalEligible": {
+    "False": 4425
+  },
+  "pendingSourceAgreement": {
+    "2": 4425
+  },
+  "pendingAttempts": {
+    "query1.finance.yahoo.com/6mo/latest_session_pending": 4425,
+    "query2.finance.yahoo.com/1y/latest_session_pending": 4425,
+    "query2.finance.yahoo.com/6mo/latest_session_pending": 4425
+  },
+  "pendingFetchedRangeUTC": [
+    "2026-12-08T02:06:28.785000+00:00",
+    "2026-12-08T02:23:48.132000+00:00"
+  ],
+  "allStatusCounts": {
+    "breakdown": 49,
+    "breakout": 10,
+    "consolidation": 804,
+    "extended": 1,
+    "insufficient_data": 4529,
+    "low_volume": 25,
+    "no_base": 2128
+  },
+  "dataQualityCauses": {
+    "complete": 3017,
+    "daily_fields": 25,
+    "history_gap": 12,
+    "latest_session_pending": 4425,
+    "short_history": 38,
+    "stale_quote": 29
+  },
+  "manifestDataQuality": {
+    "total": 7546,
+    "valid": 3017,
+    "missing": 4529,
+    "failed": 0,
+    "retryable": 4450,
+    "recovered": 7,
+    "historicalAvailable": 4425,
+    "usable": 7442,
+    "latestPending": 4425,
+    "otherMissing": 104,
+    "causes": [
+      {
+        "code": "latest_session_pending",
+        "label": "最新日收盤待齊 · 可看前日分析",
+        "count": 4425
+      },
+      {
+        "code": "short_history",
+        "label": "歷史不足 31 日",
+        "count": 38
+      },
+      {
+        "code": "stale_quote",
+        "label": "久未成交／報價過期",
+        "count": 29
+      },
+      {
+        "code": "daily_fields",
+        "label": "日線欄位待來源補齊",
+        "count": 25
+      },
+      {
+        "code": "history_gap",
+        "label": "日線時序或欄位異常",
+        "count": 12
+      }
+    ],
+    "markets": {
+      "TW": {
+        "valid": 1974,
+        "missing": 14,
+        "failed": 0,
+        "historicalAvailable": 0
+      },
+      "US": {
+        "valid": 1043,
+        "missing": 4515,
+        "failed": 0,
+        "historicalAvailable": 4425
+      }
+    }
+  },
+  "pageReceipts": [
+    {
+      "path": "volume-runs/47967507301-1/page-0-7c589f40b7c6911dc51f.json",
+      "count": 250,
+      "sha256": "7c589f40b7c6911dc51f8861b5c554e44e80b1ab724ebe899a442cb098e0bd1f",
+      "verified": true
+    },
+    {
+      "path": "volume-runs/47967507301-1/page-1-dbe64790aa7e25a1f315.json",
+      "count": 250,
+      "sha256": "dbe64790aa7e25a1f315796db0165449f099fa83f9a1e2a6121ae21991fb7051",
+      "verified": true
+    },
+    {
+      "path": "volume-runs/47967507301-1/page-2-826ac3a925dbe0e611ca.json",
+      "count": 250,
+      "sha256": "826ac3a925dbe0e611ca80a92d515dd4d7c00be79b4f80f3b3a803abc318713f",
+      "verified": true
+    },
+    {
+      "path": "volume-runs/47967507301-1/page-3-e5816d63bdeb743087bc.json",
+      "count": 250,
+      "sha256": "e5816d63bdeb743087bcc0245ba748fae0240e4f4eb27b0f51da1c4f6927cb30",
+      "verified": true
+    },
+    {
+      "path": "volume-runs/47967507301-1/page-4-d8c6e3f7ea01cb455fc1.json",
+      "count": 250,
+      "sha256": "d8c6e3f7ea01cb455fc10a9f84ca6a8c083de6b429e11804ceb9cc73851afbbf",
+      "verified": true
+    },
+    {
+      "path": "volume-runs/47967507301-1/page-5-872d5ed25c28cf6646f9.json",
+      "count": 250,
+      "sha256": "872d5ed25c28cf6646f966b8cda3cda9c755712da26495adaba91cf10e2e8322",
+      "verified": true
+    },
+    {
+      "path": "volume-runs/47967507301-1/page-6-7a5698052373f212dfe5.json",
+      "count": 250,
+      "sha256": "7a5698052373f212dfe5ca072e2e7895f93156340e4b2adb6eaaf95d27293e42",
+      "verified": true
+    },
+    {
+      "path": "volume-runs/47967507301-1/page-7-b5c852bb535d5c9ae269.json",
+      "count": 250,
+      "sha256": "b5c852bb535d5c9ae2690722ecaf54b5d6468dc88986aa661ba6a754130b4bb2",
+      "verified": true
+    },
+    {
+      "path": "volume-runs/47967507301-1/page-8-9575dc7d596deadb378d.json",
+      "count": 250,
+      "sha256": "9575dc7d596deadb378d2a687b90104552cb4a34f8b054876794ec2c5ad2f17f",
+      "verified": true
+    },
+    {
+      "path": "volume-runs/47967507301-1/page-9-52c9d945f99e63adba62.json",
+      "count": 250,
+      "sha256": "52c9d945f99e63adba62209f44e73fd09a7ab3cbfe67746c3f6f195c5ba67b9e",
+      "verified": true
+    },
+    {
+      "path": "volume-runs/47967507301-1/page-10-8447192741bfc53a2af3.json",
+      "count": 250,
+      "sha256": "8447192741bfc53a2af3e0571f4bb98fa79cc5ca4d2b9968ae3e8e2c39f653da",
+      "verified": true
+    },
+    {
+      "path": "volume-runs/47967507301-1/page-11-1cdafd5bff5e5f44f74b.json",
+      "count": 250,
+      "sha256": "1cdafd5bff5e5f44f74b782e0918fbe0239434ae526ef8da4997d2c2dafcf14e",
+      "verified": true
+    },
+    {
+      "path": "volume-runs/47967507301-1/page-12-c96d810e3202ece8fc4b.json",
+      "count": 250,
+      "sha256": "c96d810e3202ece8fc4b47c50875e8b72e29423e86e7c8057eba993fba9326a6",
+      "verified": true
+    },
+    {
+      "path": "volume-runs/47967507301-1/page-13-5623e38176d9fa9de517.json",
+      "count": 250,
+      "sha256": "5623e38176d9fa9de5171f6bee96d27c3b7b7b0f98f23ce47c817b39e8a3198b",
+      "verified": true
+    },
+    {
+      "path": "volume-runs/47967507301-1/page-14-0e07656da276be81a39b.json",
+      "count": 250,
+      "sha256": "0e07656da276be81a39b611ae932a930cab39241a0b475dd6cddbffc4f3d809c",
+      "verified": true
+    },
+    {
+      "path": "volume-runs/47967507301-1/page-15-e4b984d578d218228de4.json",
+      "count": 250,
+      "sha256": "e4b984d578d218228de453974b0b4ae13d2391827f769976f53182727e651256",
+      "verified": true
+    },
+    {
+      "path": "volume-runs/47967507301-1/page-16-d6ab3fbbe7c46e138963.json",
+      "count": 250,
+      "sha256": "d6ab3fbbe7c46e138963162c0e6f9d6aaa8e59076b31454ce17660dbba52608d",
+      "verified": true
+    },
+    {
+      "path": "volume-runs/47967507301-1/page-17-ecd2e82e955ae2e6bc1f.json",
+      "count": 250,
+      "sha256": "ecd2e82e955ae2e6bc1fe72ac91dfea6d787dd849b9599bcad4cb6ab12c12f23",
+      "verified": true
+    },
+    {
+      "path": "volume-runs/47967507301-1/page-18-db4780701b2e4643bb92.json",
+      "count": 250,
+      "sha256": "db4780701b2e4643bb924cc78b781b8603034c9e613eb8cd547ee6e17eb2e87d",
+      "verified": true
+    },
+    {
+      "path": "volume-runs/47967507301-1/page-19-102d6bc4ece964c15a92.json",
+      "count": 250,
+      "sha256": "102d6bc4ece964c15a924b016c311ddf5eff3842889aa1860c4820289c7d1230",
+      "verified": true
+    },
+    {
+      "path": "volume-runs/47967507301-1/page-20-f73c67ffc7d1c455d932.json",
+      "count": 250,
+      "sha256": "f73c67ffc7d1c455d9329639fec10041d562dd7616f8d7df6e5bb98bd6b98c92",
+      "verified": true
+    },
+    {
+      "path": "volume-runs/47967507301-1/page-21-a334a002117446ae9d26.json",
+      "count": 250,
+      "sha256": "a334a002117446ae9d264f02ef4d2a766677c551a83fe0ed7553c63d19b13078",
+      "verified": true
+    },
+    {
+      "path": "volume-runs/47967507301-1/page-22-8e4cca7ec79b2221c1e4.json",
+      "count": 250,
+      "sha256": "8e4cca7ec79b2221c1e46f72b408956a55e4412fab6942b73cab5aee6072f845",
+      "verified": true
+    },
+    {
+      "path": "volume-runs/47967507301-1/page-23-c2860935b60eebc51405.json",
+      "count": 250,
+      "sha256": "c2860935b60eebc51405f0dcbfed9200f86b9ba04dfc39bd002ad371e350ba1b",
+      "verified": true
+    },
+    {
+      "path": "volume-runs/47967507301-1/page-24-094efdee23b87a2dcb51.json",
+      "count": 250,
+      "sha256": "094efdee23b87a2dcb51bb71741101360f30455e77ca9032beb90dff6af539f6",
+      "verified": true
+    },
+    {
+      "path": "volume-runs/47967507301-1/page-25-e545ea2aa286be33cc87.json",
+      "count": 250,
+      "sha256": "e545ea2aa286be33cc87124fbc36e826b3f193d5220fbe78d889b5055d305da0",
+      "verified": true
+    },
+    {
+      "path": "volume-runs/47967507301-1/page-26-5df10d2f79e86e129e07.json",
+      "count": 250,
+      "sha256": "5df10d2f79e86e129e079618062924b459b7b3a40a1ccdb2fcc3ccee490be604",
+      "verified": true
+    },
+    {
+      "path": "volume-runs/47967507301-1/page-27-871c0c4573e477985f11.json",
+      "count": 250,
+      "sha256": "871c0c4573e477985f1122209cbc9cf0accd9161166de6e6523f9634d515e9b5",
+      "verified": true
+    },
+    {
+      "path": "volume-runs/47967507301-1/page-28-7381fa098c6f81394778.json",
+      "count": 250,
+      "sha256": "7381fa098c6f81394778c5a5e6068386da3a78e4b5477a09afd908746f0ef8d6",
+      "verified": true
+    },
+    {
+      "path": "volume-runs/47967507301-1/page-29-be03cac40c9074c6c976.json",
+      "count": 250,
+      "sha256": "be03cac40c9074c6c9760cb1b962a523a301f67c7fb702820c0a09ec0200995f",
+      "verified": true
+    },
+    {
+      "path": "volume-runs/47967507301-1/page-30-05f36eb36a3d5c41ce79.json",
+      "count": 46,
+      "sha256": "05f36eb36a3d5c41ce7906381fdf390c384ea6d6cdfa3e7dabe073a369ab597c",
+      "verified": true
+    }
+  ],
+  "observedAt": "2026-12-08T12:15:14.557626+00:00",
+  "limits": [
+    "Source-gap diagnoses and attempts are recorded assessment evidence; original historical Yahoo bodies are not present in the snapshot.",
+    "A later live quote sample cannot prove recovery of all symbols or alter the pinned historical snapshot."
+  ],
+  "recomputedApplicationSummaryMatches": true
+}
