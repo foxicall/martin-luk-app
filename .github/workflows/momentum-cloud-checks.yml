@@ -5,12 +5,14 @@ on:
       - 'momentum-cloud/**'
       - 'assets/data/stock_industries.json'
       - '.github/workflows/momentum-cloud-checks.yml'
+      - '.github/workflows/momentum-background.yml'
   push:
     branches: [main]
     paths:
       - 'momentum-cloud/**'
       - 'assets/data/stock_industries.json'
       - '.github/workflows/momentum-cloud-checks.yml'
+      - '.github/workflows/momentum-background.yml'
 permissions:
   contents: read
 jobs:
@@ -23,3 +25,6 @@ jobs:
         with:
           node-version: '24'
       - run: node --test --test-isolation=none momentum-cloud/tests/*.test.mjs
+      - run: node --test --test-isolation=none momentum-cloud/cloud/volume-*.test.mjs
+      - run: python -m unittest discover -s momentum-cloud/scripts -p 'test_audit_volume_snapshot.py' -v
+      - run: node momentum-cloud/scripts/accept-volume-schedule.mjs
