@@ -1,1 +1,1 @@
-{"schema":1,"completed":{}}
+{"schema":1,"completed":{"TW:2026-12-08":{"scheduledMarket":"TW","scheduledSessionDate":"2026-12-08","scheduledFor":"2026-12-08T06:30:00.000Z","status":"completed","runId":"48135735576-1","completedAt":"2026-12-08T19:14:25.302Z","sourceCommit":"8c77f647596b6d30ed0b8a3484fa0d5de43865cb","total":7545,"processed":7545,"remaining":0,"valid":5538,"missing":2006,"failed":1}}}
