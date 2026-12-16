@@ -12,6 +12,12 @@ export function buildHoldingDaily(data,daily,quote,{now=Date.now()/1000}={}){
  const firstGap=bars.findIndex(b=>!Number.isFinite(b.close)||b.close<=0),prefix=firstGap<0?bars:bars.slice(0,firstGap),priorEMA=vbEMA(prefix.map(b=>b.close));
  if(priorEMA!==null)base.lastConfirmed={date:prefix.at(-1).date,close:prefix.at(-1).close,ema21:priorEMA,bars:prefix.length,basis:'adjusted-daily'};
  base.recovery={checkedAt:quote.fetchedAt,attempts:data._historyRecovery?.attempts?.length||1,recovered:data._historyRecovery?.recovered===true};
+ const repair=data._historyRecovery?.repair;
+ if(repair?.method==='yahoo-single-day'&&repair.date===last.date){
+  base.recovery.method=repair.method;
+  base.recovery.checkedAt=repair.checkedAt;
+  base.recovery.openOutsideRange=repair.openOutsideRange===true;
+ }
  const adjusted=bars.map(b=>b.close),ema=vbEMA(adjusted);
  if(daily.adjusted&&ema!==null&&!daily.issues.length)return {...base,confirmed:true,basis:'adjusted-daily',close:last.close,ema21:ema,bars:bars.length,seedDate:bars[0].date,reason:'使用完整還原收盤日線計算 21EMA'};
  // Only replace a missing terminal raw close, never fill gaps, change old bars,

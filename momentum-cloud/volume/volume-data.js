@@ -1,8 +1,9 @@
 import {buildHoldingDaily} from './holding-daily.js';
+import {recoverYahooDay} from './single-day.js';
 import {marketSession,sessionLocal,parseSessionTWCalendar} from './market-session.js';
 import {evaluateVolumeBreakout} from './volume-breakout.js';
 const VB_CACHE=new Map(),VB_PENDING=new Map();
-export const VB_DATA_VERSION='daily-evidence-20261126';
+export const VB_DATA_VERSION='daily-evidence-20261216-single-day';
 export async function vbCached(key,seconds,loader){
  const old=VB_CACHE.get(key);if(old&&Date.now()-old.at<(typeof seconds==='function'?seconds(old.data):seconds)*1000)return old.data;
  if(VB_PENDING.has(key))return VB_PENDING.get(key);
@@ -10,29 +11,55 @@ export async function vbCached(key,seconds,loader){
  try{return await task;}finally{VB_PENDING.delete(key);}
 }
 export async function vbYahoo(symbol,{fetcher=(...args)=>fetch(...args),range='6mo',market=symbol==='^TWII'||/[.](TW|TWO)$/.test(symbol)?'TW':'US',now=()=>Date.now()/1000,force=false}={}){
- const attempts=[],blocked=new Set();let best=null,bestQuality=null,latestQuoteDate='';
- // Inspect full bodies, not just HTTP 200. Never splice OHLC or adjustment factors across responses.
+ const attempts=[],blocked=new Set();let best=null,bestQuality=null,bestScore=null,dayChecked=false,repair=null;
+ // A single date-specific daily request is allowed per load. If it cannot
+ // verify the entire bar, keep the original chart and normal host fallbacks.
  const requests=[['query1.finance.yahoo.com',range],['query2.finance.yahoo.com',range],['query2.finance.yahoo.com','1y']];
  for(const [i,[host,period]] of requests.entries()){
-  // A short response can be a truncated provider window, not a newly listed stock.
-  // Confirm it within this bounded request budget; retain short_history.retryable=false
-  // so a genuinely short history does not also enter the runner's batch repair pass.
+  // Keep the expanded fallback for truncated histories, even if the window
+  // is too short to qualify for a second bulk repair pass.
   if(i===2&&(!(bestQuality?.retryable||bestQuality?.code==='short_history')||blocked.has(host)||range==='1y'))break;
   try{
    const response=await fetcher(`https://${host}/v8/finance/chart/${encodeURIComponent(symbol)}?interval=1d&range=${period}&includePrePost=false&events=div%2Csplits&includeAdjustedClose=true${force?'&_='+Math.floor(now()):''}`,{headers:{'User-Agent':'Mozilla/5.0',...(force?{'Cache-Control':'no-cache','Pragma':'no-cache'}:{})},signal:AbortSignal.timeout(8000)});
    if(!response.ok){if(response.status===429)blocked.add(host);attempts.push({host,range:period,state:'http_error',status:response.status});continue;}
    const j=await response.json(),data=j?.chart?.result?.[0];
    if(j.chart?.error||data?.meta?.symbol!==symbol||data.meta.currency!==(market==='TW'?'TWD':'USD')||!Array.isArray(data.timestamp))throw Error('invalid chart identity');
-   const received=now();vbQuote(data,symbol,market,received);const q=vbHistoryQuality(data,market,received),quoteDate=Number.isFinite(data.meta.regularMarketTime)?vbDate(data.meta.regularMarketTime,market):'';
-   latestQuoteDate=quoteDate>latestQuoteDate?quoteDate:latestQuoteDate;
+   const received=now(),quote=vbQuote(data,symbol,market,received),q=vbHistoryQuality(data,market,received),holding=buildHoldingDaily(data,vbDaily(data,market,received),quote,{now:received});
    attempts.push({host,range:period,state:q.complete?'complete':q.code,availableBars:q.availableBars,latestDate:q.latestDate,missingFields:q.missingFields});
-   const bestDate=best? vbDate(best.meta.regularMarketTime,market):'';
-   if(!best||quoteDate>bestDate||quoteDate===bestDate&&(q.complete&&!bestQuality.complete||q.complete===bestQuality.complete&&q.validBars>bestQuality.validBars)){best={...data,_vbFetchedAt:received};bestQuality=q;}
-   if(q.complete&&quoteDate===latestQuoteDate||!q.retryable&&q.code!=='short_history'&&i===0)break;
+   // Compare the completed trading day before quality, then prefer usable holding
+   // prices independently from entry-only volume/31-bar checks. Quote freshness is
+   // only a final tie-breaker; metadata and prices still stay in one response.
+   const score=[q.latestDate||'',Number(holding.confirmed),Number(q.complete),q.validBars,data.meta.regularMarketTime],selected=vbBetterHistory(score,bestScore);
+   if(selected){
+    best={...data,_vbFetchedAt:received};bestQuality=q;bestScore=score;repair=null;
+    if(!dayChecked&&q.retryable){
+     const supplement=await recoverYahooDay({data,market,quality:q,host,fetcher,force,now});
+     if(supplement){
+      dayChecked=true;attempts.push(supplement.attempt);
+      if(supplement.attempt.status===429)blocked.add(host);
+      if(supplement.repaired){
+       const candidate=supplement.repaired,checked=now();
+       const quality=vbHistoryQuality(candidate,market,checked);
+       const prices=buildHoldingDaily(candidate,vbDaily(candidate,market,checked),quote,{now:checked});
+       if(quality.latestDate===supplement.repair.date&&(prices.confirmed||quality.complete)){
+        best={...candidate,_vbFetchedAt:received};bestQuality=quality;repair=supplement.repair;
+        bestScore=[quality.latestDate,Number(prices.confirmed),Number(quality.complete),quality.validBars,candidate.meta.regularMarketTime];
+        if(quality.complete&&prices.confirmed)break;
+       }
+      }
+     }
+    }
+   }
+   if(selected&&q.complete&&holding.confirmed||!q.retryable&&q.code!=='short_history'&&i===0)break;
   }catch(e){attempts.push({host,range:period,state:e?.name==='TimeoutError'||e?.name==='AbortError'?'timeout':'invalid_response'});}
  }
  if(!best)throw Error('行情來源暫時無法連線，請稍後重試');
- return {...best,_historyRecovery:{attempts,recovered:bestQuality.complete&&attempts.length>1}};
+ return {...best,_historyRecovery:{attempts,recovered:bestQuality.complete&&attempts.length>1,...(repair?{repair}:{})}};
+}
+function vbBetterHistory(candidate,current){
+ if(!current)return true;
+ for(let i=0;i<candidate.length;i++)if(candidate[i]!==current[i])return candidate[i]>current[i];
+ return false;
 }
 export function vbDate(time,market){return new Date(time*1000).toLocaleDateString('en-CA',{timeZone:market==='TW'?'Asia/Taipei':'America/New_York'});}
 export function vbDaily(data,market,now=Date.now()/1000){
